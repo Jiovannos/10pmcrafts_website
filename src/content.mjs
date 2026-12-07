@@ -11,6 +11,9 @@ export const site = {
   facebook: 'https://www.facebook.com/10pmcrafts',
   instagram: 'https://www.instagram.com/10pmcrafts',
   messenger: 'https://m.me/10pmcrafts',
+  phone: '+306974978507',
+  phoneDisplay: '+30 697 497 8507',
+  whatsapp: 'https://wa.me/306974978507',
 };
 
 export const ui = {
@@ -44,6 +47,7 @@ export const ui = {
     notFoundText: 'This page does not exist, or it has moved.',
     goHome: 'Go to the home page',
     skip: 'Skip to content',
+    theme: 'Switch light / dark',
   },
   el: {
     langName: 'Ελληνικά',
@@ -75,6 +79,7 @@ export const ui = {
     notFoundText: 'Αυτή η σελίδα δεν υπάρχει ή έχει μετακινηθεί.',
     goHome: 'Πήγαινε στην αρχική',
     skip: 'Μετάβαση στο περιεχόμενο',
+    theme: 'Φωτεινό / σκοτεινό θέμα',
   },
 };
 
@@ -236,8 +241,8 @@ export const pages = {
       el: 'Παραγγελίες, ερωτήσεις, ένας τοίχος που θα ήθελες να μεταμορφώσεις.',
     },
     intro: {
-      en: 'The quickest way to reach us is a message on Instagram or Facebook. Send a photo of your space and we will get back to you.',
-      el: 'Ο πιο γρήγορος τρόπος να μας βρεις είναι ένα μήνυμα στο Instagram ή στο Facebook. Στείλε μια φωτογραφία του χώρου σου και θα σου απαντήσουμε.',
+      en: 'The quickest way to reach us is a message on WhatsApp, Instagram or Facebook, or a phone call.',
+      el: 'Ο πιο γρήγορος τρόπος να μας βρεις είναι ένα μήνυμα στο WhatsApp, στο Instagram ή στο Facebook, ή ένα τηλεφώνημα.',
     },
   },
 };

@@ -169,11 +169,20 @@ async function readProjects(cat) {
 
 // ---------- page building blocks ----------
 
+let gradientId = 0;
 const icons = {
-  instagram:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  whatsapp:
+    '<svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="#25d366"/><path d="M8.6 7.3c.2-.4.5-.4.7-.4h.5c.2 0 .4 0 .6.4l.8 1.8c.1.2 0 .4-.1.6l-.6.7c-.1.1-.2.3 0 .5.7 1.2 1.7 2.1 2.9 2.7.2.1.4.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.8c.2.1.4.2.4.4 0 .5-.1 1.2-.6 1.6-.5.4-1.4.7-2.2.5-1.3-.3-2.9-1-4.2-2.3-1.3-1.3-2.1-2.8-2.4-4-.2-.9.1-1.7.6-2.3z" fill="#fff"/></svg>',
+  phone:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  get instagram() {
+    const id = `ig${++gradientId}`;
+    return `<svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="${id}" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#${id})"/><rect x="6" y="6" width="12" height="12" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="15.9" cy="8.1" r="1" fill="#fff"/></svg>`;
+  },
   facebook:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3.1z" fill="currentColor"/></svg>',
+    '<svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877f2"/><path d="M13.4 22v-7.1h2.4l.4-2.8h-2.8v-1.8c0-.8.3-1.4 1.4-1.4h1.5V6.4c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.2H8.4v2.8h2.3V22z" fill="#fff"/></svg>',
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
   arrowR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   arrowL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -311,7 +320,8 @@ function layout(c, { title, description, body, alt, bodyClass = '', image }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{var th=localStorage.getItem('theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
+<meta name="color-scheme" content="light dark">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE_URL}${c.path}">
@@ -323,7 +333,8 @@ ${languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}$
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${ogImage}">
 <meta property="og:locale" content="${lang === 'el' ? 'el_GR' : 'en_US'}">
-<meta name="theme-color" content="#f7f3ec">
+<meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14151b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="${c.u('favicon.png')}">
 <link rel="apple-touch-icon" href="${c.u('apple-touch-icon.png')}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -345,6 +356,7 @@ ${c.path === '' ? `<script>try{if(!localStorage.getItem('lang')&&(/^el\\b/i.test
       ${nav.map(([href, label]) => `<a href="${c.l(href)}"${current.startsWith(href) ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('\n      ')}
     </nav>
     <div class="header-tools">
+      <button class="theme-toggle" type="button" aria-label="${esc(T.theme)}" title="${esc(T.theme)}">${icons.moon}${icons.sun}</button>
       <a class="lang-switch" href="${c.u(pathFor(other))}" hreflang="${other}" lang="${other}" data-lang="${other}" title="${esc(ui[other].langName)}">${esc(ui[other].langShort)}</a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span class="menu-lines" aria-hidden="true"><i></i><i></i></span><span class="menu-label">${esc(T.menu)}</span></button>
     </div>
@@ -706,6 +718,8 @@ function contactPage(data, lang) {
   const P = pages.contact;
   const c = { ...ctx(lang, `${prefix(lang)}${P.slug}/`), data };
   const cards = [
+    { href: site.whatsapp, icon: icons.whatsapp, label: 'WhatsApp', value: site.phoneDisplay },
+    { href: `tel:${site.phone}`, icon: icons.phone, label: lang === 'el' ? 'Τηλέφωνο' : 'Phone', value: site.phoneDisplay },
     { href: site.instagram, icon: icons.instagram, label: 'Instagram', value: '@10pmcrafts' },
     { href: site.facebook, icon: icons.facebook, label: 'Facebook', value: 'facebook.com/10pmcrafts' },
   ];
