@@ -7,9 +7,10 @@
 // to resize photos for the web.
 
 import fs from 'node:fs/promises';
-import { existsSync, createReadStream } from 'node:fs';
+import { existsSync, createReadStream, readFileSync } from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { languages, site, ui, categories, pages, home, guide } from '../src/content.mjs';
 import { figures } from '../src/figures.mjs';
@@ -25,6 +26,9 @@ const CUTOUTS = path.join(ROOT, '.cache', 'cutouts');
 const BASE = (process.env.SITE_BASE || '/').replace(/\/?$/, '/');
 const SITE_URL = `https://${site.domain}/`;
 const WIDTHS = [800, 1800];
+// Short content hash for CSS/JS URLs, so browsers fetch the new file after every change.
+const assetVersion = (rel) =>
+  createHash('sha1').update(readFileSync(path.join(STATIC, rel))).digest('hex').slice(0, 8);
 const IMAGE_RE = /\.(jpe?g|png|webp|avif|gif|tiff?)$/i;
 
 let sharp = null;
@@ -216,6 +220,7 @@ function picture(c, image, { alt, sizes = '100vw', eager = false, cls = '' } = {
 
 function socialLinks(lang, cls = 'social') {
   return `<ul class="${cls}">
+    <li><a href="${site.whatsapp}" target="_blank" rel="noopener">${icons.whatsapp}<span>WhatsApp</span></a></li>
     <li><a href="${site.instagram}" target="_blank" rel="noopener">${icons.instagram}<span>@10pmcrafts</span></a></li>
     <li><a href="${site.facebook}" target="_blank" rel="noopener">${icons.facebook}<span>/10pmcrafts</span></a></li>
   </ul>`;
@@ -340,9 +345,9 @@ ${languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}$
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&family=Noto+Serif+Display:ital,wght@0,500;0,600;1,500&display=swap">
-<link rel="stylesheet" href="${c.u('css/style.css')}">
+<link rel="stylesheet" href="${c.u('css/style.css')}?v=${assetVersion('css/style.css')}">
 ${c.path === '' ? `<script>try{if(!localStorage.getItem('lang')&&(/^el\\b/i.test(navigator.language||'')||Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Athens'))location.replace('el/')}catch(e){}</script>` : ''}
-<script src="${c.u('js/main.js')}" defer></script>
+<script src="${c.u('js/main.js')}?v=${assetVersion('js/main.js')}" defer></script>
 </head>
 <body class="${bodyClass}">
 <a class="skip" href="#main">${esc(T.skip)}</a>
