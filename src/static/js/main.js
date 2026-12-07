@@ -10,6 +10,21 @@
     }),
   );
 
+  // Light / dark theme: follows the browser until the visitor picks one.
+  const root = document.documentElement;
+  const darkMq = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkMq.matches);
+  $$('.theme-toggle').forEach((b) =>
+    b.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      // Picking the browser's own setting again goes back to "follow the browser".
+      const follow = (next === 'dark') === darkMq.matches;
+      if (follow) root.removeAttribute('data-theme');
+      else root.dataset.theme = next;
+      try { localStorage.setItem('theme', follow ? '' : next); } catch (e) {}
+    }),
+  );
+
   // Header border once the page scrolls.
   const header = $('.site-header');
   const onScroll = () => header && header.classList.toggle('is-scrolled', scrollY > 8);

@@ -47,6 +47,7 @@ export const ui = {
     notFoundText: 'This page does not exist, or it has moved.',
     goHome: 'Go to the home page',
     skip: 'Skip to content',
+    theme: 'Switch light / dark',
   },
   el: {
     langName: 'Ελληνικά',
@@ -78,6 +79,7 @@ export const ui = {
     notFoundText: 'Αυτή η σελίδα δεν υπάρχει ή έχει μετακινηθεί.',
     goHome: 'Πήγαινε στην αρχική',
     skip: 'Μετάβαση στο περιεχόμενο',
+    theme: 'Φωτεινό / σκοτεινό θέμα',
   },
 };
 
