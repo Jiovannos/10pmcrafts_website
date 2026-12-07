@@ -170,6 +170,10 @@ async function readProjects(cat) {
 // ---------- page building blocks ----------
 
 const icons = {
+  whatsapp:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.1-3.9A8 8 0 1 1 8.6 18.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 8.6c.2-.4.5-.4.8-.4h.4c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.5.6c.6 1.1 1.4 1.9 2.5 2.5l.6-.5c.2-.2.4-.2.6-.1l1.4.6c.3.1.4.3.4.5v.4c0 .3-.1.6-.4.8-.6.4-1.4.5-2.1.2-2.1-.8-3.7-2.4-4.5-4.5-.3-.7-.2-1.5.2-2.1z" fill="currentColor"/></svg>',
+  phone:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   instagram:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg>',
   facebook:
@@ -706,6 +710,8 @@ function contactPage(data, lang) {
   const P = pages.contact;
   const c = { ...ctx(lang, `${prefix(lang)}${P.slug}/`), data };
   const cards = [
+    { href: site.whatsapp, icon: icons.whatsapp, label: 'WhatsApp', value: site.phoneDisplay },
+    { href: `tel:${site.phone}`, icon: icons.phone, label: lang === 'el' ? 'Τηλέφωνο' : 'Phone', value: site.phoneDisplay },
     { href: site.instagram, icon: icons.instagram, label: 'Instagram', value: '@10pmcrafts' },
     { href: site.facebook, icon: icons.facebook, label: 'Facebook', value: 'facebook.com/10pmcrafts' },
   ];

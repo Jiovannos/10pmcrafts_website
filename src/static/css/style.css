@@ -235,7 +235,7 @@ body.menu-open { overflow: hidden; }
 .cta-band h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin: 0; max-width: 18em; }
 
 /* ---------- contact ---------- */
-.contact-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; max-width: 900px; }
+.contact-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; max-width: 900px; }
 .contact-cards a { display: flex; align-items: center; gap: 18px; text-decoration: none; padding: 26px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); transition: transform .25s; }
 .contact-cards a:hover { transform: translateY(-3px); }
 .contact-cards svg { width: 28px; height: 28px; flex: 0 0 auto; }
