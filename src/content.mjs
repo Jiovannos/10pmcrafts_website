@@ -253,14 +253,43 @@ export const home = {
     lead: '10pm crafts makes wooden acoustic panels that look like art. Each diffuser is built block by block and painted by hand, to make your room sound better and look better.',
     cta: 'See the diffusers',
     secondary: 'How it works',
-    metaDescription: 'Colourful handmade wooden acoustic diffusers, painted absorber panels and pixel art murals, from Greece.',
+    metaDescription: 'Hand-painted wooden acoustic diffuser panels, made to order in Greece. Pixel-art sound diffusers for home studios, listening rooms, offices and hotels.',
   },
   el: {
     title: 'Χρώμα που ακούγεται',
     lead: 'Το 10pm crafts φτιάχνει ξύλινα ακουστικά πάνελ που μοιάζουν με έργα τέχνης. Κάθε diffuser χτίζεται κυβάκι κυβάκι και βάφεται στο χέρι, για να ακούγεται καλύτερα ο χώρος σου και να δείχνει ομορφότερος.',
     cta: 'Δες τους diffusers',
     secondary: 'Πώς λειτουργεί',
-    metaDescription: 'Χειροποίητοι, χρωματιστοί ξύλινοι ακουστικοί διαχυτές, ζωγραφισμένα πάνελ απορρόφησης και pixel art τοιχογραφίες, από την Ελλάδα.',
+    metaDescription: 'Ξύλινοι ακουστικοί διαχυτές (diffusers) ζωγραφισμένοι στο χέρι, κατά παραγγελία στην Ελλάδα. Ακουστικά πάνελ pixel art για home studio, σαλόνι, γραφείο και ξενοδοχείο.',
+  },
+};
+
+// Search-engine texts: page titles (the browser tab / Google result) and description endings.
+// The visible headings on the pages stay as they are.
+export const seo = {
+  en: {
+    homeTitle: 'Hand-painted wooden acoustic diffuser panels',
+    piece: 'hand-painted acoustic diffuser panel',
+    pieceSuffix: 'Hand-painted wooden acoustic diffuser panel, made in Greece.',
+    titles: {
+      diffusers: 'Wooden acoustic diffuser panels, hand-painted',
+      shop: 'Buy an acoustic diffuser panel or order a custom one',
+      'how-it-works': 'How sound diffusers and absorbers work',
+      'our-work': 'Custom acoustic panels for homes, studios and offices',
+      contact: 'Order a custom acoustic diffuser panel',
+    },
+  },
+  el: {
+    homeTitle: 'Ξύλινοι ακουστικοί διαχυτές ζωγραφισμένοι στο χέρι',
+    piece: 'ζωγραφισμένος ακουστικός διαχυτής',
+    pieceSuffix: 'Ξύλινος ακουστικός διαχυτής (diffuser), ζωγραφισμένος στο χέρι στην Ελλάδα.',
+    titles: {
+      diffusers: 'Ξύλινοι ακουστικοί διαχυτές (diffusers), ζωγραφισμένοι στο χέρι',
+      shop: 'Αγόρασε ακουστικό πάνελ ή παράγγειλε το δικό σου',
+      'how-it-works': 'Πώς λειτουργούν οι διαχυτές και οι απορροφητές ήχου',
+      'our-work': 'Ακουστικά πάνελ για σπίτια, studios και γραφεία',
+      contact: 'Παράγγειλε ακουστικό πάνελ (diffuser)',
+    },
   },
 };
 

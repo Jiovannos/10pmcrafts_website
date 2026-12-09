@@ -12,7 +12,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { languages, site, ui, categories, pages, home, guide } from '../src/content.mjs';
+import { languages, site, ui, categories, pages, home, guide, seo } from '../src/content.mjs';
 import { figures } from '../src/figures.mjs';
 import { cutout } from './cutout.mjs';
 
@@ -48,6 +48,8 @@ const paras = (list, lang) => {
   return (Array.isArray(v) ? v : [v]).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('\n');
 };
 const prefix = (lang) => (lang === 'en' ? '' : `${lang}/`);
+// Trim a meta description to about 160 characters, at a word boundary.
+const shorten = (s, max = 160) => (s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max - 1)).replace(/[,;:.\s]+$/, '') + '…');
 const titleCase = (s) => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 async function write(rel, content) {
@@ -293,16 +295,65 @@ function tileVisual(c, d, sizes) {
   return `<div class="tile-figure">${figures[d.figure]}</div>`;
 }
 
-function layout(c, { title, description, body, alt, bodyClass = '', image }) {
+// ---------- structured data (JSON-LD, read by Google) ----------
+
+function organizationLd(lang) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${SITE_URL}#organization`,
+    name: site.name,
+    url: SITE_URL,
+    logo: `${SITE_URL}img/logo-large.png`,
+    description: home[lang].metaDescription,
+    telephone: site.phone,
+    ...(site.email ? { email: site.email } : {}),
+    address: { '@type': 'PostalAddress', addressCountry: 'GR' },
+    areaServed: 'Europe',
+    sameAs: [site.instagram, site.facebook],
+  };
+}
+
+function websiteLd(lang) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}#website`,
+    name: site.name,
+    url: SITE_URL,
+    inLanguage: lang,
+    publisher: { '@id': `${SITE_URL}#organization` },
+  };
+}
+
+// items: [[name, path relative to the site root], ...]
+function breadcrumbLd(lang, items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [[ui[lang].home, prefix(lang)], ...items].map(([name, p], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: SITE_URL + p,
+    })),
+  };
+}
+
+function layout(c, { title, seoTitle, description, body, alt, bodyClass = '', image, noindex = false, jsonLd = [] }) {
   const { lang } = c;
   const T = ui[lang];
   const other = languages.find((l) => l !== lang);
   const altPath = alt ?? c.path.replace(/^el\//, '');
   const pathFor = (l) => prefix(l) + altPath;
   const data = c.data;
-  const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${t(home[lang].title, lang)}`;
+  const fullTitle = seoTitle ? `${seoTitle} | ${site.name}` : title ? `${title} · ${site.name}` : `${site.name} · ${t(home[lang].title, lang)}`;
   const desc = description || home[lang].metaDescription;
   const ogImage = image ? SITE_URL + image.src : SITE_URL + 'img/logo-large.png';
+  const ogW = image?.srcset.at(-1)?.[1];
+  const ogDims = ogW && image.width ? `\n<meta property="og:image:width" content="${ogW}">\n<meta property="og:image:height" content="${Math.round((ogW * image.height) / image.width)}">` : '';
+  const pageUrl = SITE_URL + c.path;
+  const ld = [...jsonLd, organizationLd(lang)].map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
   const nav = [
     ['diffusers/', t(categories[0].menuTitle || categories[0].title, lang)],
     [`${pages.howItWorks.slug}/`, t(pages.howItWorks.menuTitle, lang)],
@@ -329,15 +380,20 @@ function layout(c, { title, description, body, alt, bodyClass = '', image }) {
 <meta name="color-scheme" content="light dark">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${SITE_URL}${c.path}">
+${noindex ? '<meta name="robots" content="noindex, follow">' : `<link rel="canonical" href="${pageUrl}">
 ${languages.map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${pathFor(l)}">`).join('\n')}
-<link rel="alternate" hreflang="x-default" href="${SITE_URL}${pathFor('en')}">
+<link rel="alternate" hreflang="x-default" href="${SITE_URL}${pathFor('en')}">`}
 <meta property="og:type" content="website">
+<meta property="og:url" content="${pageUrl}">
 <meta property="og:site_name" content="${site.name}">
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${ogImage}">
+<meta property="og:image" content="${ogImage}">${ogDims}
+<meta property="og:image:alt" content="${esc(fullTitle)}">
 <meta property="og:locale" content="${lang === 'el' ? 'el_GR' : 'en_US'}">
+<meta property="og:locale:alternate" content="${lang === 'el' ? 'en_US' : 'el_GR'}">
+<meta name="twitter:card" content="summary_large_image">
+${ld}
 <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14151b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="${c.u('favicon.png')}">
@@ -414,7 +470,7 @@ function projectCard(c, p, { showPrice = false } = {}) {
   const meta = [info.year, info.size].filter(Boolean).join(' · ');
   return `<li class="card reveal">
   <a href="${c.l(`${p.category.slug}/${p.slug}/`)}">
-    <span class="card-img">${picture(c, p.cover, { alt: t(p.title, lang), sizes: '(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw' })}${placeholderTag(lang, p)}</span>
+    <span class="card-img">${picture(c, p.cover, { alt: `${t(p.title, lang)}, ${seo[lang].piece}`, sizes: '(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw' })}${placeholderTag(lang, p)}</span>
     <span class="card-text">
       <strong>${esc(t(p.title, lang))}</strong>
       ${info.summary ? `<span>${esc(t(info.summary, lang))}</span>` : ''}
@@ -475,7 +531,7 @@ function homePage(data, lang) {
   <a class="scroll-cue" href="#${dests[0]?.key || ''}" aria-label="${esc(T.explore)}"><span></span></a>
 </section>
 ${sections}`;
-  return layout(c, { body, bodyClass: 'page-home', image: data.home.hero || featured?.cover });
+  return layout(c, { seoTitle: seo[lang].homeTitle, body, bodyClass: 'page-home', image: data.home.hero || featured?.cover, jsonLd: [websiteLd(lang)] });
 }
 
 const HOME_SECTIONS = ['how-it-works', 'shop', 'past-work', 'contact'];
@@ -491,7 +547,7 @@ function heroGallery(c, featured) {
   const slides = images
     .map(
       (im, k) =>
-        `<a class="hero-slide${k ? '' : ' is-active'}" href="${href}"${k ? ' hidden' : ''}>${picture(c, im, { alt: title ? `${title}, ${k + 1}/${images.length}` : '', sizes: '(min-width: 900px) 50vw, 100vw', eager: k === 0 })}</a>`,
+        `<a class="hero-slide${k ? '' : ' is-active'}" href="${href}"${k ? ' hidden' : ''}>${picture(c, im, { alt: title ? `${title}, ${seo[lang].piece} (${k + 1}/${images.length})` : '', sizes: '(min-width: 900px) 50vw, 100vw', eager: k === 0 })}</a>`,
     )
     .join('\n      ');
   const nav =
@@ -529,7 +585,16 @@ function categoryPage(data, cat, lang) {
   const body = `${pageHead(lang, { kicker: t(cat.kicker, lang), title: t(cat.title, lang), intro: t(cat.intro, lang) })}
 ${content}
 ${otherCategories(c, others)}`;
-  return layout(c, { title: t(cat.title, lang), description: t(cat.tagline, lang), body, image: data.covers[cat.slug] });
+  const catDesc = projects.length ? `${t(cat.tagline, lang)} ${t(cat.intro, lang)[0] || ''}` : t(cat.tagline, lang);
+  return layout(c, {
+    title: t(cat.title, lang),
+    seoTitle: seo[lang].titles[cat.slug],
+    description: shorten(catDesc),
+    body,
+    image: data.covers[cat.slug],
+    noindex: cat.hidden || !projects.length,
+    jsonLd: [breadcrumbLd(lang, [[t(cat.menuTitle || cat.title, lang), `${prefix(lang)}${cat.slug}/`]])],
+  });
 }
 
 function otherCategories(c, list) {
@@ -566,7 +631,7 @@ function projectPage(data, p, i, lang) {
   const slides = p.images
     .map(
       (im, k) => `<figure class="slide${k === 0 ? ' is-active' : ''}" data-index="${k}"${k ? ' hidden' : ''}>
-        ${picture(c, im, { alt: `${title}, ${k + 1}/${p.images.length}`, sizes: '(min-width: 1000px) 62vw, 100vw', eager: k === 0 })}
+        ${picture(c, im, { alt: `${title}, ${seo[lang].piece} (${k + 1}/${p.images.length})`, sizes: '(min-width: 1000px) 62vw, 100vw', eager: k === 0 })}
       </figure>`,
     )
     .join('\n');
@@ -620,10 +685,31 @@ function projectPage(data, p, i, lang) {
 </div>`;
   return layout(c, {
     title: `${title} · ${t(cat.menuTitle || cat.title, lang)}`,
-    description: t(info.summary, lang) || t(cat.tagline, lang),
+    seoTitle: cat.slug === 'diffusers' ? `${title}, ${seo[lang].piece}` : undefined,
+    description: shorten([t(info.summary, lang) || t(cat.tagline, lang), cat.slug === 'diffusers' ? seo[lang].pieceSuffix : ''].filter(Boolean).join(' ')),
     body,
     bodyClass: 'page-project',
     image: p.cover,
+    noindex: !!cat.hidden,
+    jsonLd: [
+      breadcrumbLd(lang, [
+        [t(cat.menuTitle || cat.title, lang), `${prefix(lang)}${cat.slug}/`],
+        [title, `${prefix(lang)}${cat.slug}/${p.slug}/`],
+      ]),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'VisualArtwork',
+        name: title,
+        url: `${SITE_URL}${prefix(lang)}${cat.slug}/${p.slug}/`,
+        description: t(info.summary, lang) || undefined,
+        image: p.images.map((im) => SITE_URL + im.src),
+        artform: lang === 'el' ? 'Ακουστικός διαχυτής' : 'Acoustic diffuser panel',
+        artMedium: t(info.materials, lang) || undefined,
+        dateCreated: info.year || undefined,
+        inLanguage: lang,
+        creator: { '@id': `${SITE_URL}#organization` },
+      },
+    ],
   });
 }
 
@@ -636,7 +722,7 @@ function shopPage(data, lang) {
   ${forSale.length ? `<ul class="cards">${forSale.map((p) => projectCard(c, p, { showPrice: true })).join('\n')}</ul>` : `<p class="empty">${esc(t(P.empty, lang))}</p>`}
 </section>
 ${otherCategories(c, shownCategories.length > 1 ? shownCategories : [])}`;
-  return layout(c, { title: t(P.title, lang), description: t(P.tagline, lang), body, image: data.covers.shop });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, image: data.covers.shop, jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
 }
 
 // Past work: loose photos from photos/past-work/, captions in photos/past-work/captions.json.
@@ -665,7 +751,7 @@ function pastWorkPage(data, lang) {
   <button type="button" class="past-prev" aria-label="${esc(T.prevPhoto)}">${icons.chevL}</button>
   <button type="button" class="past-next" aria-label="${esc(T.nextPhoto)}">${icons.chevR}</button>
 </dialog>`;
-  return layout(c, { title: t(P.title, lang), description: t(P.tagline, lang), body, image: items[0]?.image });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, image: items[0]?.image, noindex: !items.length });
 }
 
 async function readPastWork() {
@@ -716,7 +802,7 @@ ${sections}
   <div><span class="kicker">${pixels}${esc(t(categories[0].kicker, lang))}</span><h2>${esc(t(categories[0].tagline, lang))}</h2></div>
   ${pill(c.l('diffusers/'), t(categories[0].title, lang))}
 </section>`;
-  return layout(c, { title: t(P.menuTitle, lang), description: t(P.tagline, lang), body, bodyClass: 'page-guide' });
+  return layout(c, { title: t(P.menuTitle, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, bodyClass: 'page-guide', jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
 }
 
 function contactPage(data, lang) {
@@ -739,7 +825,7 @@ function contactPage(data, lang) {
       .join('\n    ')}
   </ul>
 </section>`;
-  return layout(c, { title: t(P.title, lang), description: t(P.tagline, lang), body });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body });
 }
 
 function notFoundPage(data) {
@@ -751,7 +837,7 @@ function notFoundPage(data) {
   <div class="lead-text"><p>${esc(ui.en.notFoundText)}</p><p lang="el">${esc(ui.el.notFoundText)}</p></div>
   <div class="actions">${pill(BASE, ui.en.goHome)}${pill(BASE + 'el/', ui.el.goHome, 'pill-ghost')}</div>
 </section>`;
-  return layout(c, { title: ui.en.notFoundTitle, body, alt: '' });
+  return layout(c, { title: ui.en.notFoundTitle, body, alt: '', noindex: true });
 }
 
 // ---------- main ----------
@@ -799,7 +885,7 @@ async function build() {
     await emit(pre, homePage(data, lang));
     for (const cat of categories) {
       const listed = !cat.hidden;
-      await emit(`${pre}${cat.slug}/`, categoryPage(data, cat, lang), { listed });
+      await emit(`${pre}${cat.slug}/`, categoryPage(data, cat, lang), { listed: listed && data.projects[cat.slug].length > 0 });
       for (const [i, p] of data.projects[cat.slug].entries()) {
         await emit(`${pre}${cat.slug}/${p.slug}/`, projectPage(data, p, i, lang), { listed });
       }
@@ -812,7 +898,15 @@ async function build() {
   await emit('404.html', notFoundPage(data));
   await write(
     'sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join('\n')}\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls
+      .map((u) => {
+        const base = u.replace(/^el\//, '');
+        const alts = [...languages.map((l) => [l, prefix(l) + base]), ['x-default', base]]
+          .map(([l, h]) => `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${SITE_URL}${h}"/>`)
+          .join('');
+        return `  <url>\n    <loc>${SITE_URL}${u}</loc>${alts}\n  </url>`;
+      })
+      .join('\n')}\n</urlset>\n`,
   );
   await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
 
