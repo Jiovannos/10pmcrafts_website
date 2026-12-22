@@ -13,12 +13,14 @@ A small Node script turns texts and photo folders into a static site in `_site/`
 | `src/figures.mjs` | The diagrams on the "how it works" page. |
 | `src/static/` | CSS, JavaScript, logo, favicon, placeholder category images. |
 | `scripts/build.mjs` | The build: pages, galleries, image resizing, sitemap. |
+| `scripts/check-seo.mjs` | The SEO check. Runs before every deploy; an error stops it. |
 | `CNAME` | The custom domain, `10pmcrafts.com`. |
 
 ```sh
 npm install
 npm run dev     # build and preview on http://localhost:8080
 npm run build   # build only
+npm run seo     # check titles, descriptions, links, sitemap (after a build)
 ```
 
 Every push to `main` builds and publishes the site with GitHub Actions (`.github/workflows/deploy.yml`).

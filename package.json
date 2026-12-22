@@ -5,6 +5,7 @@
   "description": "Website for 10pm crafts (10pmcrafts.com)",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "seo": "node scripts/check-seo.mjs",
     "dev": "node scripts/build.mjs --serve"
   },
   "engines": { "node": ">=20" },
