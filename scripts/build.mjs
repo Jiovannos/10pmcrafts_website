@@ -117,7 +117,7 @@ async function addShareImage(image, name) {
   if (!(await newer(src, dest))) {
     await fs.mkdir(path.dirname(dest), { recursive: true });
     const background = '#f7f3ec';
-    const inner = image.cut ? { width: OG.width, height: OG.height - 60, fit: 'contain' } : { ...OG, fit: 'cover' };
+    const inner = image.cut ? { width: OG.width, height: OG.height - 60, fit: 'contain' } : { ...OG, fit: 'cover', position: 'top' };
     const pad = image.cut ? 30 : 0;
     await sharp(src)
       .resize({ ...inner, background })
