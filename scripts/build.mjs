@@ -50,6 +50,12 @@ const paras = (list, lang) => {
 const prefix = (lang) => (lang === 'en' ? '' : `${lang}/`);
 // Trim a meta description to about 160 characters, at a word boundary.
 const shorten = (s, max = 160) => (s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max - 1)).replace(/[,;:.\s]+$/, '') + '…');
+// "€350", "350 €", "€1,250" or "1250.00 EUR" -> "350.00"...; anything else (e.g. "On request") -> null.
+const priceInEuros = (s) => {
+  const m = String(s).trim().match(/^(?:€|EUR)?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(?:€|EUR)?$/i);
+  const n = m && /€|EUR/i.test(s) ? Number(m[1].replace(/,/g, '') + (m[2] || '')) : 0;
+  return n > 0 ? n.toFixed(2) : null;
+};
 const titleCase = (s) => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 async function write(rel, content) {
@@ -98,6 +104,29 @@ async function processImage(srcFile, outBase) {
   }
   const largest = srcset[srcset.length - 1];
   return { src: largest[0], srcset, width: fullW, height: fullH, cut: !!cut };
+}
+
+// Share image (Facebook, Instagram, WhatsApp...): a 1200x630 JPG on the site's background colour,
+// because the web photos can be transparent cut-outs. Sets image.og.
+const OG = { width: 1200, height: 630 };
+async function addShareImage(image, name) {
+  if (!sharp || !image || image.og) return;
+  const rel = `media/og/${name}.jpg`;
+  const src = path.join(OUT, image.src);
+  const dest = path.join(OUT, rel);
+  if (!(await newer(src, dest))) {
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    const background = '#f7f3ec';
+    const inner = image.cut ? { width: OG.width, height: OG.height - 60, fit: 'contain' } : { ...OG, fit: 'cover' };
+    const pad = image.cut ? 30 : 0;
+    await sharp(src)
+      .resize({ ...inner, background })
+      .flatten({ background })
+      .extend({ top: pad, bottom: pad, background })
+      .jpeg({ quality: 84 })
+      .toFile(dest);
+  }
+  image.og = rel;
 }
 
 // ---------- read photos ----------
@@ -303,6 +332,7 @@ function organizationLd(lang) {
     '@type': 'Organization',
     '@id': `${SITE_URL}#organization`,
     name: site.name,
+    alternateName: site.altNames,
     url: SITE_URL,
     logo: `${SITE_URL}img/logo-large.png`,
     description: home[lang].metaDescription,
@@ -320,6 +350,7 @@ function websiteLd(lang) {
     '@type': 'WebSite',
     '@id': `${SITE_URL}#website`,
     name: site.name,
+    alternateName: site.altNames,
     url: SITE_URL,
     inLanguage: lang,
     publisher: { '@id': `${SITE_URL}#organization` },
@@ -340,6 +371,32 @@ function breadcrumbLd(lang, items) {
   };
 }
 
+// Google only accepts a product with a real price, so "On request" pieces have no Product data.
+function productLd(p, lang) {
+  const amount = p.info.forSale && priceInEuros(t(p.info.price, 'en'));
+  if (!amount) return [];
+  const url = `${SITE_URL}${prefix(lang)}${p.category.slug}/${p.slug}/`;
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: `${t(p.title, lang)}, ${seo[lang].piece}`,
+      description: [t(p.info.summary, lang), seo[lang].pieceSuffix].filter(Boolean).join(' '),
+      image: p.images.map((im) => SITE_URL + im.src),
+      brand: { '@type': 'Brand', name: site.name },
+      offers: {
+        '@type': 'Offer',
+        url,
+        price: amount,
+        priceCurrency: 'EUR',
+        availability: 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@id': `${SITE_URL}#organization` },
+      },
+    },
+  ];
+}
+
 function layout(c, { title, seoTitle, description, body, alt, bodyClass = '', image, noindex = false, jsonLd = [] }) {
   const { lang } = c;
   const T = ui[lang];
@@ -349,9 +406,9 @@ function layout(c, { title, seoTitle, description, body, alt, bodyClass = '', im
   const data = c.data;
   const fullTitle = seoTitle ? `${seoTitle} | ${site.name}` : title ? `${title} · ${site.name}` : `${site.name} · ${t(home[lang].title, lang)}`;
   const desc = description || home[lang].metaDescription;
-  const ogImage = image ? SITE_URL + image.src : SITE_URL + 'img/logo-large.png';
-  const ogW = image?.srcset.at(-1)?.[1];
-  const ogDims = ogW && image.width ? `\n<meta property="og:image:width" content="${ogW}">\n<meta property="og:image:height" content="${Math.round((ogW * image.height) / image.width)}">` : '';
+  const share = image || data.covers.diffusers;
+  const ogImage = SITE_URL + (share?.og || share?.src || 'img/logo-large.png');
+  const ogDims = share?.og ? `\n<meta property="og:image:width" content="${OG.width}">\n<meta property="og:image:height" content="${OG.height}">` : '';
   const pageUrl = SITE_URL + c.path;
   const ld = [...jsonLd, organizationLd(lang)].map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
   const nav = [
@@ -589,7 +646,7 @@ ${otherCategories(c, others)}`;
   return layout(c, {
     title: t(cat.title, lang),
     seoTitle: seo[lang].titles[cat.slug],
-    description: shorten(catDesc),
+    description: seo[lang].descriptions[cat.slug] || shorten(catDesc),
     body,
     image: data.covers[cat.slug],
     noindex: cat.hidden || !projects.length,
@@ -671,6 +728,7 @@ function projectPage(data, p, i, lang) {
       <h1>${esc(title)}</h1>
       ${info.summary ? `<p class="tagline">${esc(t(info.summary, lang))}</p>` : ''}
       ${paras(info.description || [], lang)}
+      ${cat.pieceNote ? paras([t(cat.pieceNote, lang)], lang) : ''}
       ${specs.length ? `<dl class="specs">${specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
       ${pill(c.l(`${pages.contact.slug}/`), T.askAbout)}
     </aside>
@@ -696,6 +754,7 @@ function projectPage(data, p, i, lang) {
         [t(cat.menuTitle || cat.title, lang), `${prefix(lang)}${cat.slug}/`],
         [title, `${prefix(lang)}${cat.slug}/${p.slug}/`],
       ]),
+      ...productLd(p, lang),
       {
         '@context': 'https://schema.org',
         '@type': 'VisualArtwork',
@@ -722,7 +781,7 @@ function shopPage(data, lang) {
   ${forSale.length ? `<ul class="cards">${forSale.map((p) => projectCard(c, p, { showPrice: true })).join('\n')}</ul>` : `<p class="empty">${esc(t(P.empty, lang))}</p>`}
 </section>
 ${otherCategories(c, shownCategories.length > 1 ? shownCategories : [])}`;
-  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, image: data.covers.shop, jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: seo[lang].descriptions[P.slug] || t(P.tagline, lang), body, image: data.covers.shop, jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
 }
 
 // Past work: loose photos from photos/past-work/, captions in photos/past-work/captions.json.
@@ -751,7 +810,7 @@ function pastWorkPage(data, lang) {
   <button type="button" class="past-prev" aria-label="${esc(T.prevPhoto)}">${icons.chevL}</button>
   <button type="button" class="past-next" aria-label="${esc(T.nextPhoto)}">${icons.chevR}</button>
 </dialog>`;
-  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, image: items[0]?.image, noindex: !items.length });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: seo[lang].descriptions[P.slug] || t(P.tagline, lang), body, image: items[0]?.image, noindex: !items.length });
 }
 
 async function readPastWork() {
@@ -802,7 +861,7 @@ ${sections}
   <div><span class="kicker">${pixels}${esc(t(categories[0].kicker, lang))}</span><h2>${esc(t(categories[0].tagline, lang))}</h2></div>
   ${pill(c.l('diffusers/'), t(categories[0].title, lang))}
 </section>`;
-  return layout(c, { title: t(P.menuTitle, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body, bodyClass: 'page-guide', jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
+  return layout(c, { title: t(P.menuTitle, lang), seoTitle: seo[lang].titles[P.slug], description: seo[lang].descriptions[P.slug] || t(P.tagline, lang), body, bodyClass: 'page-guide', jsonLd: [breadcrumbLd(lang, [[t(P.menuTitle, lang), `${prefix(lang)}${P.slug}/`]])] });
 }
 
 function contactPage(data, lang) {
@@ -825,7 +884,7 @@ function contactPage(data, lang) {
       .join('\n    ')}
   </ul>
 </section>`;
-  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: t(P.tagline, lang), body });
+  return layout(c, { title: t(P.title, lang), seoTitle: seo[lang].titles[P.slug], description: seo[lang].descriptions[P.slug] || t(P.tagline, lang), body });
 }
 
 function notFoundPage(data) {
@@ -874,6 +933,18 @@ async function build() {
   const firstForSale = Object.values(data.projects).flat().find((p) => p.info.forSale);
   data.covers.shop = firstForSale?.images[1] || firstForSale?.cover || data.covers.diffusers;
 
+  await addShareImage(data.home.hero, 'home');
+  await addShareImage(data.covers.shop, 'shop');
+  await addShareImage(data.pastWork[0]?.image, 'our-work');
+  for (const cat of categories) {
+    for (const p of data.projects[cat.slug]) await addShareImage(p.cover, `${cat.slug}-${p.slug}`);
+    await addShareImage(data.covers[cat.slug], cat.slug);
+  }
+
+  // Photos listed per page in the sitemap, so Google Images finds them.
+  const pagePhotos = { [`${pages.pastWork.slug}/`]: data.pastWork.map((x) => x.image) };
+  for (const p of Object.values(data.projects).flat()) pagePhotos[`${p.category.slug}/${p.slug}/`] = p.images;
+
   const urls = [];
   const emit = async (rel, html, { listed = true } = {}) => {
     await write(rel === '' || rel.endsWith('/') ? `${rel}index.html` : rel, html);
@@ -898,13 +969,14 @@ async function build() {
   await emit('404.html', notFoundPage(data));
   await write(
     'sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls
       .map((u) => {
         const base = u.replace(/^el\//, '');
         const alts = [...languages.map((l) => [l, prefix(l) + base]), ['x-default', base]]
           .map(([l, h]) => `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${SITE_URL}${h}"/>`)
           .join('');
-        return `  <url>\n    <loc>${SITE_URL}${u}</loc>${alts}\n  </url>`;
+        const photos = (pagePhotos[base] || []).map((im) => `\n    <image:image><image:loc>${SITE_URL}${im.src}</image:loc></image:image>`).join('');
+        return `  <url>\n    <loc>${SITE_URL}${u}</loc>${alts}${photos}\n  </url>`;
       })
       .join('\n')}\n</urlset>\n`,
   );

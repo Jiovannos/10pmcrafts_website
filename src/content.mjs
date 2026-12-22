@@ -5,6 +5,8 @@ export const languages = ['en', 'el'];
 
 export const site = {
   name: '10pm crafts',
+  // Other ways people write the name in a search.
+  altNames: ['10pmcrafts', '10 pm crafts'],
   domain: '10pmcrafts.com',
   // Leave empty until there is a real address; the contact page then shows only the social links.
   email: '',
@@ -89,7 +91,7 @@ export const categories = [
   {
     slug: 'diffusers',
     cover: 'img/categories/diffusers.jpg',
-    title: { en: 'Diffusers ready to order', el: 'Diffusers έτοιμοι για παραγγελία' },
+    title: { en: 'Acoustic diffusers ready to order', el: 'Ακουστικοί diffusers έτοιμοι για παραγγελία' },
     menuTitle: { en: 'Diffusers', el: 'Diffusers' },
     kicker: { en: 'Acoustic art', el: 'Ακουστική τέχνη' },
     tagline: {
@@ -105,6 +107,11 @@ export const categories = [
         'Ο diffuser (διαχυτής) είναι ένα πάνελ από ξύλινα κυβάκια με διαφορετικά βάθη. Όταν ο ήχος το χτυπά, κάθε κυβάκι τον επιστρέφει λίγο αργότερα από το διπλανό του, έτσι η ανάκλαση σπάει και απλώνεται στον χώρο αντί να γυρίζει ευθεία πίσω σε σένα.',
         'Το δωμάτιο κρατά τη ζωντάνια και την αίσθηση χώρου του, χωρίς ενοχλητικές ηχώ. Οι κλασικοί diffusers είναι από φυσικό ξύλο ή λευκοί. Οι δικοί μας είναι βαμμένοι, ώστε το πάνελ που διορθώνει τον ήχο να είναι και το έργο που θέλεις να κοιτάς.',
       ],
+    },
+    // Shown on every diffuser's page, under its own text.
+    pieceNote: {
+      en: 'A handmade wooden acoustic diffuser: blocks of different depths scatter the sound across the room, so harsh echoes soften and the space stays lively. We can also make it in the size and colours that fit your room.',
+      el: 'Ένας χειροποίητος ξύλινος ακουστικός διαχυτής: κυβάκια με διαφορετικά βάθη σκορπίζουν τον ήχο στον χώρο, ώστε η ενοχλητική ηχώ να μαλακώνει και το δωμάτιο να μένει ζωντανό. Μπορούμε να τον φτιάξουμε και στο μέγεθος και στα χρώματα που ταιριάζουν στον χώρο σου.',
     },
     soon: null,
   },
@@ -278,6 +285,13 @@ export const seo = {
       'our-work': 'Custom acoustic panels for homes, studios and offices',
       contact: 'Order a custom acoustic diffuser panel',
     },
+    descriptions: {
+      diffusers: 'Colourful wooden acoustic diffusers, built block by block and painted by hand in Greece. They soften harsh echoes and hang on your wall like art.',
+      shop: 'Handmade wooden acoustic diffusers ready for your wall, or made to order in your size and colours. Send a photo of your room and we will propose a design.',
+      'how-it-works': 'What acoustic diffusers and absorbers do, how they differ and where to place them in a home studio, living room or office. A short guide with diagrams.',
+      'our-work': 'Custom acoustic diffusers we made for home studios, a percussionist, a singer and a nutritionist’s office. See the pieces and the story behind each one.',
+      contact: 'Ask about a wooden acoustic diffuser or a custom order for your room. Reach 10pm crafts in Greece by WhatsApp, phone, Instagram or Facebook.',
+    },
   },
   el: {
     homeTitle: 'Ξύλινοι ακουστικοί διαχυτές ζωγραφισμένοι στο χέρι',
@@ -289,6 +303,13 @@ export const seo = {
       'how-it-works': 'Πώς λειτουργούν οι διαχυτές και οι απορροφητές ήχου',
       'our-work': 'Ακουστικά πάνελ για σπίτια, studios και γραφεία',
       contact: 'Παράγγειλε ακουστικό πάνελ (diffuser)',
+    },
+    descriptions: {
+      diffusers: 'Χρωματιστοί ξύλινοι ακουστικοί διαχυτές (diffusers), χειροποίητοι στην Ελλάδα. Μαλακώνουν την ηχώ και στολίζουν τον τοίχο σαν έργα τέχνης.',
+      shop: 'Χειροποίητα ξύλινα ακουστικά πάνελ, έτοιμα ή κατά παραγγελία στο μέγεθος και στα χρώματά σου. Στείλε φωτογραφία του χώρου και σου προτείνουμε σχέδιο.',
+      'how-it-works': 'Τι κάνουν οι ηχητικοί διαχυτές και οι απορροφητές, σε τι διαφέρουν και πού μπαίνουν σε home studio, σαλόνι ή γραφείο. Σύντομος οδηγός με σχέδια.',
+      'our-work': 'Ακουστικά πάνελ κατά παραγγελία για home studio, μουσικούς και επαγγελματικό χώρο. Δες τα έργα μας και την ιστορία πίσω από το καθένα.',
+      contact: 'Ρώτησε για έναν ξύλινο ακουστικό διαχυτή ή μια παραγγελία για τον χώρο σου. Βρες το 10pm crafts σε WhatsApp, τηλέφωνο, Instagram ή Facebook.',
     },
   },
 };
